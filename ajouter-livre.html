@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajouter un livre - Bibliothèque</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>📚 Ajouter un nouveau livre</h1>
+        <nav>
+            <a href="catalogue.html" class="nav-link">Catalogue</a>
+            <a href="ajouter-livre.html" class="nav-link active">Ajouter un livre</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="form-container">
+            <form id="ajout-livre-form" class="livre-form">
+                <div class="form-group">
+                    <label for="code">Code du livre:</label>
+                    <input type="number" id="code" name="code" placeholder="Laissez vide pour génération automatique">
+                    <small>Si vous laissez ce champ vide, un code unique sera généré automatiquement.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="titre">Titre: *</label>
+                    <input type="text" id="titre" name="titre" required placeholder="Entrez le titre du livre">
+                </div>
+
+                <div class="form-group">
+                    <label for="auteur">Auteur: *</label>
+                    <input type="text" id="auteur" name="auteur" required placeholder="Entrez le nom de l'auteur">
+                </div>
+
+                <div class="form-group">
+                    <label for="annee">Année de parution: *</label>
+                    <input type="number" id="annee" name="annee" required min="1000" max="2024" placeholder="Ex: 2020">
+                </div>
+
+                <div class="form-group">
+                    <label for="prix">Prix (DH): *</label>
+                    <input type="number" id="prix" name="prix" required min="0" step="0.01" placeholder="Ex: 150.00">
+                </div>
+
+                <div class="form-group">
+                    <label for="disponible">Statut:</label>
+                    <select id="disponible" name="disponible">
+                        <option value="true">Disponible</option>
+                        <option value="false">Emprunté</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-ajouter">➕ Ajouter le livre</button>
+                    <button type="reset" class="btn-reset">🔄 Réinitialiser</button>
+                </div>
+            </form>
+
+            <div id="message" class="message hidden"></div>
+        </div>
+    </main>
+
+    <script src="bibliotheque.js"></script>
+    <script>
+        // Gestion du formulaire d'ajout
+        document.getElementById('ajout-livre-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Récupérer les données du formulaire
+            const formData = new FormData(this);
+            const nouveauLivre = {
+                code: formData.get('code') || '',
+                titre: formData.get('titre').trim(),
+                auteur: formData.get('auteur').trim(),
+                annee: formData.get('annee'),
+                prix: formData.get('prix'),
+                disponible: formData.get('disponible') === 'true'
+            };
+
+            // Validation supplémentaire
+            if (!nouveauLivre.titre || !nouveauLivre.auteur) {
+                afficherMessage('Veuillez remplir tous les champs obligatoires.', 'error');
+                return;
+            }
+
+            if (nouveauLivre.annee < 1000 || nouveauLivre.annee > 2024) {
+                afficherMessage('L\'année doit être comprise entre 1000 et 2024.', 'error');
+                return;
+            }
+
+            if (nouveauLivre.prix <= 0) {
+                afficherMessage('Le prix doit être supérieur à 0.', 'error');
+                return;
+            }
+
+            // Tenter d'ajouter le livre
+            if (ajouterLivre(nouveauLivre)) {
+                afficherMessage('Livre ajouté avec succès !', 'success');
+                this.reset(); // Réinitialiser le formulaire
+                
+                // Rediriger vers le catalogue après 2 secondes
+                setTimeout(() => {
+                    window.location.href = 'catalogue.html';
+                }, 2000);
+            } else {
+                afficherMessage('Erreur : Un livre avec ce code existe déjà.', 'error');
+            }
+        });
+
+        // Fonction pour afficher les messages
+        function afficherMessage(texte, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = texte;
+            messageDiv.className = `message ${type}`;
+            messageDiv.classList.remove('hidden');
+            
+            // Masquer le message après 5 secondes
+            setTimeout(() => {
+                messageDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Validation en temps réel du code
+        document.getElementById('code').addEventListener('input', function() {
+            const code = parseInt(this.value);
+            if (code && afficherLivre(code)) {
+                this.setCustomValidity('Ce code existe déjà');
+                this.reportValidity();
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+
+        // Validation de l'année
+        document.getElementById('annee').addEventListener('input', function() {
+            const annee = parseInt(this.value);
+            const anneeActuelle = new Date().getFullYear();
+            if (annee > anneeActuelle) {
+                this.setCustomValidity(`L'année ne peut pas être supérieure à ${anneeActuelle}`);
+                this.reportValidity();
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalogue - Bibliothèque</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>📚 Catalogue de la Bibliothèque</h1>
+        <nav>
+            <a href="catalogue.html" class="nav-link active">Catalogue</a>
+            <a href="ajouter-livre.html" class="nav-link">Ajouter un livre</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Rechercher un livre par titre..." class="search-input">
+            <button onclick="rechercherLivres()" class="search-btn">🔍 Rechercher</button>
+            <button onclick="afficherTousLesLivres()" class="reset-btn">Tous les livres</button>
+        </div>
+
+        <div id="livres-container" class="livres-grid">
+            <!-- Les cartes de livres seront générées ici -->
+        </div>
+    </main>
+
+    <footer>
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">Total des livres:</span>
+                <span id="total-livres" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Livres disponibles:</span>
+                <span id="livres-disponibles" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Valeur totale:</span>
+                <span id="valeur-totale" class="stat-value">0 DH</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="bibliotheque.js"></script>
+    <script>
+        // Fonction pour créer une carte de livre
+        function creerCarteLivre(livre) {
+            return `
+                <div class="livre-card ${livre.disponible ? 'disponible' : 'emprunte'}">
+                    <div class="livre-header">
+                        <span class="livre-code">Code: ${livre.code}</span>
+                        <span class="livre-status ${livre.disponible ? 'status-disponible' : 'status-emprunte'}">
+                            ${livre.disponible ? '✅ Disponible' : '❌ Emprunté'}
+                        </span>
+                    </div>
+                    <h3 class="livre-titre">${livre.titre}</h3>
+                    <p class="livre-auteur">Par ${livre.auteur}</p>
+                    <div class="livre-details">
+                        <span class="livre-annee">📅 ${livre.annee}</span>
+                        <span class="livre-prix">💰 ${livre.prix} DH</span>
+                    </div>
+                    <div class="livre-actions">
+                        <button onclick="supprimerLivreEtRafraichir(${livre.code})" class="btn-supprimer">
+                            🗑️ Supprimer
+                        </button>
+                        ${livre.disponible ? 
+                            `<button onclick="emprunterLivreEtRafraichir(${livre.code})" class="btn-emprunter">📖 Emprunter</button>` :
+                            `<button onclick="retournerLivreEtRafraichir(${livre.code})" class="btn-retourner">↩️ Retourner</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fonction pour afficher tous les livres
+        function afficherTousLesLivres() {
+            const container = document.getElementById('livres-container');
+            if (bibliotheque.length === 0) {
+                container.innerHTML = '<div class="no-results">Aucun livre dans la bibliothèque.</div>';
+            } else {
+                container.innerHTML = bibliotheque.map(livre => creerCarteLivre(livre)).join('');
+            }
+            mettreAJourStatistiques();
+        }
+
+        // Fonction pour rechercher des livres
+        function rechercherLivres() {
+            const terme = document.getElementById('searchInput').value.trim();
+            if (terme === '') {
+                afficherTousLesLivres();
+                return;
+            }
+            
+            const livresTrouves = rechercherLivreParTitre(terme);
+            const container = document.getElementById('livres-container');
+            
+            if (livresTrouves.length === 0) {
+                container.innerHTML = '<div class="no-results">Aucun livre trouvé pour cette recherche.</div>';
+            } else {
+                container.innerHTML = livresTrouves.map(livre => creerCarteLivre(livre)).join('');
+            }
+        }
+
+        // Fonction pour supprimer un livre et rafraîchir l'affichage
+        function supprimerLivreEtRafraichir(code) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce livre ?')) {
+                if (supprimerLivre(code)) {
+                    afficherTousLesLivres();
+                    alert('Livre supprimé avec succès !');
+                } else {
+                    alert('Erreur lors de la suppression du livre.');
+                }
+            }
+        }
+
+        // Fonction pour emprunter un livre et rafraîchir l'affichage
+        function emprunterLivreEtRafraichir(code) {
+            if (emprunterLivre(code)) {
+                afficherTousLesLivres();
+                alert('Livre emprunté avec succès !');
+            } else {
+                alert('Impossible d\'emprunter ce livre.');
+            }
+        }
+
+        // Fonction pour retourner un livre et rafraîchir l'affichage
+        function retournerLivreEtRafraichir(code) {
+            if (retournerLivre(code)) {
+                afficherTousLesLivres();
+                alert('Livre retourné avec succès !');
+            } else {
+                alert('Impossible de retourner ce livre.');
+            }
+        }
+
+        // Fonction pour mettre à jour les statistiques
+        function mettreAJourStatistiques() {
+            document.getElementById('total-livres').textContent = nombreTotalLivres();
+            document.getElementById('livres-disponibles').textContent = nombreLivresDisponibles();
+            document.getElementById('valeur-totale').textContent = valeurTotaleStock() + ' DH';
+        }
+
+        // Recherche en temps réel
+        document.getElementById('searchInput').addEventListener('input', function() {
+            if (this.value.trim() === '') {
+                afficherTousLesLivres();
+            }
+        });
+
+        // Recherche avec Enter
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                rechercherLivres();
+            }
+        });
+
+        // Initialiser l'affichage au chargement de la page
+        document.addEventListener('DOMContentLoaded', function() {
+            afficherTousLesLivres();
+        });
+    </script>
+</body>
+</html>
